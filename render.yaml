@@ -7,7 +7,9 @@ services:
     startCommand: python server.py
     healthCheckPath: /healthz
     envVars:
-      - key: BMU_INSTRUCTOR_USER
-        value: muellim
-      - key: BMU_INSTRUCTOR_PASS
-        value: bmu2026
+      - key: ADMIN_USER
+        sync: false
+      - key: ADMIN_PASS
+        sync: false
+      - key: ADMIN_PATH
+        sync: false

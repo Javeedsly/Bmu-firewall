@@ -1,5 +1,6 @@
 import base64
 import csv
+import hmac
 import io
 import json
 import os
@@ -24,9 +25,12 @@ IS_RENDER = bool(os.environ.get("RENDER"))
 HTTP_PORT = int(os.environ.get("PORT", os.environ.get("BMU_HTTP_PORT", "8080")))
 SSH_PORT = int(os.environ.get("BMU_SSH_PORT", "2222"))
 ENABLE_SSH = os.environ.get("BMU_ENABLE_SSH", "0" if IS_RENDER else "1") == "1"
-SSH_LAB_PASSWORD = os.environ.get("BMU_SSH_PASS", "bmu2026")
-INSTRUCTOR_USER = os.environ.get("BMU_INSTRUCTOR_USER", "muellim")
-INSTRUCTOR_PASS = os.environ.get("BMU_INSTRUCTOR_PASS", "bmu2026")
+SSH_LAB_PASSWORD = os.environ.get("BMU_SSH_PASS", "")
+
+# Credentials are read strictly from private server Environment Variables (never hardcoded in repo)
+ADMIN_USER = os.environ.get("ADMIN_USER", "")
+ADMIN_PASS = os.environ.get("ADMIN_PASS", "")
+ADMIN_PATH = "/" + os.environ.get("ADMIN_PATH", "instructor").strip("/")
 
 # Thread-safe registry of isolated per-student virtual AR2220E clones
 _registry_lock = threading.Lock()
@@ -44,7 +48,6 @@ def get_student_session(student_id: str, display_name: str = "") -> tuple[AR2220
 
 
 def list_all_students() -> list[dict]:
-    # Load any persisted sessions from disk too
     if os.path.isdir(SESSIONS_DIR):
         for fn in os.listdir(SESSIONS_DIR):
             if fn.endswith(".json"):
@@ -97,7 +100,7 @@ def format_cli_grade(state: dict) -> str:
 # ======================== HTTP / WEB SERVER ========================
 class LabHTTPHandler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
-        pass  # Keep console clean
+        pass
 
     def _send_json(self, obj, code=200):
         raw = json.dumps(obj, ensure_ascii=False).encode("utf-8")
@@ -122,21 +125,28 @@ class LabHTTPHandler(BaseHTTPRequestHandler):
         body = self.rfile.read(cl) if cl > 0 else b"{}"
         return json.loads(body.decode("utf-8"))
 
-    def _require_instructor(self) -> bool:
+    def _require_auth(self) -> bool:
+        if not ADMIN_USER or not ADMIN_PASS:
+            self.send_response(403)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(b"Access denied.")
+            return False
+
         auth = self.headers.get("Authorization", "")
         if auth.startswith("Basic "):
             try:
                 decoded = base64.b64decode(auth[6:]).decode("utf-8")
                 u, p = decoded.split(":", 1)
-                if u == INSTRUCTOR_USER and p == INSTRUCTOR_PASS:
+                if hmac.compare_digest(u, ADMIN_USER) and hmac.compare_digest(p, ADMIN_PASS):
                     return True
             except Exception:
                 pass
         self.send_response(401)
-        self.send_header("WWW-Authenticate", 'Basic realm="BMU Instructor Panel"')
+        self.send_header("WWW-Authenticate", 'Basic realm="Restricted"')
         self.send_header("Content-Type", "text/plain; charset=utf-8")
         self.end_headers()
-        self.wfile.write(b"Instructor login required (muellim / bmu2026).")
+        self.wfile.write(b"Unauthorized.")
         return False
 
     def do_HEAD(self):
@@ -157,14 +167,14 @@ class LabHTTPHandler(BaseHTTPRequestHandler):
             return self._send_json({"ok": True, "service": "bmu-ar2220e-lab"})
         if path in ("/", "/index.html"):
             return self._send_file(os.path.join(WEB_DIR, "index.html"))
-        if path in ("/instructor", "/instructor.html"):
-            if not self._require_instructor():
+        if path in (ADMIN_PATH, f"{ADMIN_PATH}.html"):
+            if not self._require_auth():
                 return
             return self._send_file(os.path.join(WEB_DIR, "instructor.html"))
         if path == "/api/students":
-            if not self._require_instructor():
+            if not self._require_auth():
                 return
-            return self._send_json({"students": list_all_students(), "ssh_port": SSH_PORT, "ssh_pass": SSH_LAB_PASSWORD})
+            return self._send_json({"students": list_all_students(), "ssh_port": SSH_PORT})
         if path == "/api/status":
             sid = qs.get("student_id", ["telebe01"])[0]
             name = qs.get("name", [""])[0]
@@ -180,7 +190,7 @@ class LabHTTPHandler(BaseHTTPRequestHandler):
                     }
                 )
         if path == "/api/export.csv":
-            if not self._require_instructor():
+            if not self._require_auth():
                 return
             rows = list_all_students()
             buf = io.StringIO()
@@ -211,7 +221,6 @@ class LabHTTPHandler(BaseHTTPRequestHandler):
             sess, lock = get_student_session(sid, name)
             outputs = []
             with lock:
-                # Support multi-line paste cleanly!
                 lines = raw_cmd.replace("\r\n", "\n").split("\n")
                 for ln in lines:
                     if ln.strip().lower() in ("grade", "score", "test-matrix"):
@@ -266,7 +275,7 @@ if paramiko is not None:
 
         def check_auth_password(self, username, password):
             self.username = sanitize_student_id(username)
-            if password == SSH_LAB_PASSWORD:
+            if SSH_LAB_PASSWORD and hmac.compare_digest(password, SSH_LAB_PASSWORD):
                 return paramiko.AUTH_SUCCESSFUL
             return paramiko.AUTH_FAILED
 
@@ -312,13 +321,13 @@ if paramiko is not None:
                     break
                 text = data.decode("utf-8", errors="ignore")
                 for ch in text:
-                    if ch in ("\x03", "\x04"):  # Ctrl+C / Ctrl+D
+                    if ch in ("\x03", "\x04"):
                         send_str("^C\n")
                         buf = ""
                         with lock:
                             sess.pending = None
                             send_str(sess.prompt())
-                    elif ch in ("\x7f", "\x08"):  # Backspace
+                    elif ch in ("\x7f", "\x08"):
                         if buf:
                             buf = buf[:-1]
                             chan.sendall(b"\x08 \x08")
@@ -373,44 +382,20 @@ if paramiko is not None:
                 except Exception:
                     break
         except Exception as exc:
-            print(f"  [Info] SSH server basladilmadi (yalniz Web UI aktivdir): {exc}", flush=True)
-
-
-def get_local_ips() -> list[str]:
-    ips = []
-    try:
-        for info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
-            ip = info[4][0]
-            if ip not in ips and not ip.startswith("127."):
-                ips.append(ip)
-    except Exception:
-        pass
-    return ips or ["127.0.0.1"]
+            print(f"  [Info] SSH server basladilmadi: {exc}", flush=True)
 
 
 def main():
-    if ENABLE_SSH and paramiko is not None:
+    if ENABLE_SSH and paramiko is not None and SSH_LAB_PASSWORD:
         ssh_thread = threading.Thread(target=run_ssh_server, daemon=True)
         ssh_thread.start()
 
     httpd = ThreadingHTTPServer(("0.0.0.0", HTTP_PORT), LabHTTPHandler)
-    ips = get_local_ips()
-    print("=========================================================================", flush=True)
-    print("  BMU Huawei AR2220E (VRP5) Multi-User Lab Sandbox Server STARTED!", flush=True)
-    print("  (Tam izole olunmus virtual klonlar — fiziki firewall-a SIFIR tesir)", flush=True)
-    print("=========================================================================", flush=True)
-    print(f"  HTTP Port              : {HTTP_PORT} (Health: /healthz)", flush=True)
-    print(f"  Telebe Web Terminali   : http://localhost:{HTTP_PORT}/", flush=True)
-    print(f"  Muellim Paneli (Score) : http://localhost:{HTTP_PORT}/instructor", flush=True)
-    if ENABLE_SSH and paramiko is not None:
-        for ip in ips:
-            print(f"  Sebeke URL (LAN/Wi-Fi) : http://{ip}:{HTTP_PORT}/   |   /instructor", flush=True)
-            print(f"  PuTTY / SSH Girisi     : ssh <telebe_id>@{ip} -p {SSH_PORT}  (Sifre: {SSH_LAB_PASSWORD})", flush=True)
-    print("=========================================================================", flush=True)
+    print(f"BMU AR2220E Lab Server started on port {HTTP_PORT}", flush=True)
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:
-        print("\nServer dayandirildi.")
+        print("\nServer stopped.")
 
 
 if __name__ == "__main__":
