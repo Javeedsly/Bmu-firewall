@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BMU Müəllim Paneli — AR2220E Lab Nəzarət</title>
+<title>BMU — AR2220E Lab Monitor</title>
 <style>
   body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0b1220; color: #e5e7eb; margin: 0; padding: 20px; }
   .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #22304d; }
@@ -28,7 +28,7 @@
 <body>
 <div class="top">
   <div>
-    <h1>BMU Müəllim Paneli — Canlı Tələbə Klonları və Qiymətləndirmə</h1>
+    <h1>BMU — Canlı Tələbə Klonları və Qiymətləndirmə</h1>
     <div class="sub">Hər 4 saniyədən bir avtomatik yenilənir • Bütün tələbə klonları bir-birindən və fiziki firewall-dan tam izolədir</div>
   </div>
   <div style="display:flex;gap:8px">
@@ -39,8 +39,8 @@
 </div>
 
 <div class="info-bar">
-  <div>Tələbə sayı: <strong id="cnt">0</strong></div>
-  <div>PuTTY / SSH qoşulma: <code id="ssh-info">ssh &lt;telebe_id&gt;@&lt;server_ip&gt; -p 2222 (şifrə: bmu2026)</code></div>
+  <div>Aktiv tələbə sayı: <strong id="cnt">0</strong></div>
+  <div>Status: <strong style="color:#4ade80">Canlı monitorinq aktivdir</strong></div>
 </div>
 
 <table>
@@ -67,7 +67,6 @@ async function loadStudents() {
   const res = await fetch('/api/students');
   const data = await res.json();
   document.getElementById('cnt').textContent = data.students.length;
-  document.getElementById('ssh-info').textContent = `ssh <telebe_id>@${location.hostname} -p ${data.ssh_port}  (şifrə: ${data.ssh_pass})`;
 
   const tb = document.getElementById('tbody');
   tb.innerHTML = '';

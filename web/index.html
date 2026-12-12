@@ -220,7 +220,6 @@
     <input type="text" id="name-input" placeholder="Ad, Soyad" style="width:170px">
     <button onclick="connectStudent()">Klonu Aç / Qoşul</button>
     <button class="danger" onclick="resetClone()">Klonu Sıfırla</button>
-    <a class="btn sec" href="/instructor" target="_blank">Müəllim Paneli</a>
   </div>
 </header>
 
@@ -416,7 +415,6 @@ inp.addEventListener('keydown', (e) => {
   }
 });
 
-// Support pasting multi-line Huawei CLI blocks directly into the input!
 inp.addEventListener('paste', (e) => {
   const txt = (e.clipboardData || window.clipboardData).getData('text');
   if (txt && txt.includes('\n')) {
