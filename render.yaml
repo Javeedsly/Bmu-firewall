@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: bmu-ar2220e-lab
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /healthz
+    envVars:
+      - key: BMU_INSTRUCTOR_USER
+        value: muellim
+      - key: BMU_INSTRUCTOR_PASS
+        value: bmu2026

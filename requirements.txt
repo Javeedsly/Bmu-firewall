@@ -1,0 +1,4 @@
+# Render.com Web Terminal & Instructor Panel ucun yalniz standart Python kitabxanalari kifayetdir.
+
+# Lokal SSHv2 (port 2222) ucun kompüterinizde: pip install paramiko
+

@@ -1,0 +1,108 @@
+{
+  "sysname": "BMU-FW-AR2220E",
+  "timezone": {
+    "name": "Baku",
+    "offset": "04:00:00"
+  },
+  "datetime_set": true,
+  "clock_override": "2026-12-11 10:00:00",
+  "banner": "",
+  "telnet_enabled": true,
+  "http_enabled": true,
+  "https_enabled": true,
+  "stelnet_enabled": false,
+  "rsa_bits": 0,
+  "console": {
+    "auth_mode": "none",
+    "password": "",
+    "idle_min": 10,
+    "idle_sec": 0
+  },
+  "vty": {
+    "acl_inbound": null,
+    "auth_mode": "none",
+    "protocol_inbound": "all",
+    "idle_min": 10,
+    "idle_sec": 0
+  },
+  "aaa_users": {},
+  "ssh_users": {},
+  "dhcp_enabled": false,
+  "ip_pools": {},
+  "interfaces": {
+    "GigabitEthernet0/0/0": {
+      "description": "",
+      "combo_port": "auto",
+      "ip": null,
+      "mask": null,
+      "shutdown": false,
+      "zone": null,
+      "nat_outbound": null,
+      "nat_servers": [],
+      "dhcp_select": null,
+      "traffic_filter_in": null
+    },
+    "GigabitEthernet0/0/1": {
+      "description": "",
+      "ip": null,
+      "mask": null,
+      "shutdown": false,
+      "zone": null,
+      "dhcp_select": null,
+      "traffic_filter_in": null
+    },
+    "GigabitEthernet0/0/2": {
+      "description": "",
+      "ip": null,
+      "mask": null,
+      "shutdown": false,
+      "zone": null,
+      "dhcp_select": null,
+      "traffic_filter_in": null
+    }
+  },
+  "static_routes": [],
+  "dns_resolve": false,
+  "dns_servers": [],
+  "acls": {},
+  "zones": {
+    "local": {
+      "priority": 100
+    },
+    "trust": {
+      "priority": 85
+    },
+    "dmz": {
+      "priority": 50
+    },
+    "untrust": {
+      "priority": 5
+    }
+  },
+  "interzones": {},
+  "anti_attack": {
+    "enable": false,
+    "tcp-syn": false,
+    "icmp-flood": false,
+    "udp-flood": false
+  },
+  "firewall_defend": {
+    "land": false,
+    "smurf": false,
+    "fraggle": false,
+    "ping-of-death": false
+  },
+  "info_center": {
+    "enabled": false,
+    "loghost": null,
+    "source_if": null,
+    "log_level": null
+  },
+  "ntp_server": null,
+  "saved_files": [],
+  "saved_config": null,
+  "reset_done": false,
+  "cmd_count": 9,
+  "last_activity": "2026-12-12T16:31:34",
+  "display_name": "Cavid Suleymanli"
+}

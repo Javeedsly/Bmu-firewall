@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMU — Huawei AR2220E Virtual Lab Sandbox</title>
+<style>
+  :root {
+    --bg: #0b1220;
+    --panel: #111a2e;
+    --border: #22304d;
+    --navy: #0f3a68;
+    --blue: #3b82f6;
+    --green: #22c55e;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --text: #e5e7eb;
+    --muted: #94a3b8;
+    --term-bg: #070b14;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    background: linear-gradient(90deg, #0c2c52, #123c6e);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .badge {
+    background: rgba(34,197,94,0.18);
+    color: #86efac;
+    border: 1px solid rgba(34,197,94,0.4);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+  }
+  .brand h1 { font-size: 15px; font-weight: 700; letter-spacing: 0.2px; }
+  .brand small { color: #cbd5e1; font-size: 11.5px; display: block; }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  input[type="text"] {
+    background: #0a1222;
+    border: 1px solid #334155;
+    color: #fff;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    outline: none;
+  }
+  input[type="text"]:focus { border-color: var(--blue); }
+  button, a.btn {
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: opacity .15s;
+  }
+  button:hover, a.btn:hover { opacity: 0.9; }
+  button.danger { background: #b91c1c; }
+  button.sec, a.btn.sec { background: #1e293b; border: 1px solid #334155; }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.45fr 1fr;
+    gap: 12px;
+    padding: 12px;
+    min-height: 0;
+  }
+  @media (max-width: 980px) {
+    main { grid-template-columns: 1fr; overflow-y: auto; }
+  }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+  .card-hdr {
+    padding: 9px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(255,255,255,0.02);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  #term-out {
+    flex: 1;
+    background: var(--term-bg);
+    padding: 12px 14px;
+    font-family: 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.42;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: #d1fae5;
+  }
+  .line-cmd { color: #93c5fd; font-weight: 600; }
+  .line-err { color: #fca5a5; }
+  .line-info { color: #fde68a; }
+
+  .term-in-wrap {
+    display: flex;
+    align-items: center;
+    background: #0a0f1c;
+    border-top: 1px solid var(--border);
+    padding: 8px 12px;
+    gap: 8px;
+    font-family: 'Cascadia Code', 'Consolas', monospace;
+  }
+  #prompt-lbl { color: #38bdf8; font-weight: 700; font-size: 13px; white-space: nowrap; }
+  #cmd-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-family: inherit;
+    font-size: 13.5px;
+    outline: none;
+  }
+  .quick-bar {
+    padding: 6px 12px;
+    background: #0d1526;
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+  .quick-bar button {
+    background: #1e293b;
+    border: 1px solid #334155;
+    padding: 3px 8px;
+    font-size: 11.5px;
+    font-family: Consolas, monospace;
+  }
+
+  .side-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .score-box {
+    background: linear-gradient(135deg, #102542, #17355c);
+    border: 1px solid #2b4c7e;
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .score-top { display: flex; justify-content: space-between; align-items: baseline; }
+  .score-big { font-size: 28px; font-weight: 800; color: #4ade80; }
+  .score-sub { font-size: 12px; color: #cbd5e1; margin-top: 4px; }
+  .bar-bg { height: 8px; background: #0b1220; border-radius: 99px; margin-top: 8px; overflow: hidden; }
+  .bar-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #22c55e); width: 0%; transition: width .3s; }
+
+  .sec-title { font-size: 12.5px; font-weight: 700; color: #93c5fd; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.4px; }
+  .chk-list { display: flex; flex-direction: column; gap: 5px; }
+  .chk-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 6px 9px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.05);
+    font-size: 12px;
+    gap: 8px;
+  }
+  .chk-item.done { border-color: rgba(34,197,94,0.35); background: rgba(34,197,94,0.08); }
+  .pts { font-weight: 700; font-family: Consolas, monospace; white-space: nowrap; }
+  .pts.ok { color: #4ade80; }
+  .pts.no { color: var(--muted); }
+
+  table.mtx { width: 100%; border-collapse: collapse; font-size: 11.5px; }
+  table.mtx th, table.mtx td { padding: 5px 6px; border-bottom: 1px solid var(--border); text-align: left; }
+  table.mtx th { color: var(--muted); font-weight: 600; }
+  .pill { padding: 1px 6px; border-radius: 4px; font-weight: 700; font-size: 10.5px; }
+  .pill.ok { background: rgba(34,197,94,0.2); color: #86efac; }
+  .pill.fail { background: rgba(239,68,68,0.2); color: #fca5a5; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div>
+      <h1>BMU — Huawei AR2220E Virtual Lab Sandbox <span class="badge">İZOLƏ OLUNMUŞ KLON</span></h1>
+      <small>Əsas fiziki firewall-a sıfır təsir • Hər tələbənin öz müstəqil VRP5 cihazı</small>
+    </div>
+  </div>
+  <div class="controls">
+    <input type="text" id="sid-input" placeholder="Tələbə ID (məs: telebe01)" style="width:165px">
+    <input type="text" id="name-input" placeholder="Ad, Soyad" style="width:170px">
+    <button onclick="connectStudent()">Klonu Aç / Qoşul</button>
+    <button class="danger" onclick="resetClone()">Klonu Sıfırla</button>
+    <a class="btn sec" href="/instructor" target="_blank">Müəllim Paneli</a>
+  </div>
+</header>
+
+<main>
+  <!-- LEFT: VRP5 CLI TERMINAL -->
+  <section class="card">
+    <div class="card-hdr">
+      <span id="clone-title">Terminal — Huawei AR2220E (VRP 5.170)</span>
+      <span style="font-size:11.5px;color:#94a3b8">Çoxsətirli skript paste etmək dəstəklənir • Tarixçə: ↑ / ↓</span>
+    </div>
+    <div id="term-out" onclick="document.getElementById('cmd-input').focus()"></div>
+    <div class="term-in-wrap">
+      <span id="prompt-lbl">&lt;Huawei&gt;</span>
+      <input type="text" id="cmd-input" autocomplete="off" spellcheck="false" placeholder="VRP5 əmrini yazın (məs: system-view, display version, ?)...">
+      <button onclick="sendCurrent()">Enter</button>
+    </div>
+    <div class="quick-bar">
+      <span>Sürətli əmrlər:</span>
+      <button onclick="runQuick('display version')">display version</button>
+      <button onclick="runQuick('display ip interface brief')">dis ip int brief</button>
+      <button onclick="runQuick('display firewall zone')">dis fw zone</button>
+      <button onclick="runQuick('display current-configuration')">dis cur</button>
+      <button onclick="runQuick('grade')">grade</button>
+      <button onclick="runQuick('?')">?</button>
+    </div>
+  </section>
+
+  <!-- RIGHT: LIVE 100-POINT GRADER + T1-T9 MATRIX -->
+  <section class="card">
+    <div class="card-hdr">
+      <span>Canlı Qiymətləndirmə (100 Bal) &amp; T1–T9 Test Matrisi</span>
+      <span id="matrix-badge" class="pill fail">0 / 9 Test</span>
+    </div>
+    <div class="side-scroll">
+      <div class="score-box">
+        <div class="score-top">
+          <div>
+            <div style="font-size:12px;color:#93c5fd;font-weight:700">ÜMUMİ NƏTİCƏ</div>
+            <div class="score-sub" id="score-sub">Variant A: 0/50  •  Variant B: 0/50</div>
+          </div>
+          <div class="score-big" id="score-total">0 / 100</div>
+        </div>
+        <div class="bar-bg"><div class="bar-fill" id="score-bar"></div></div>
+      </div>
+
+      <div>
+        <div class="sec-title">Rubrika Addımları (Variant A + Variant B)</div>
+        <div class="chk-list" id="chk-list"></div>
+      </div>
+
+      <div>
+        <div class="sec-title">T1–T9 Təhlükəsizlik Test Matrisi (Dinamik Simulyasiya)</div>
+        <table class="mtx">
+          <thead>
+            <tr><th>Test</th><th>Axın</th><th>Gözl.</th><th>Real</th><th>Status</th></tr>
+          </thead>
+          <tbody id="mtx-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+let studentId = localStorage.getItem('bmu_sid') || ('telebe_' + Math.floor(100 + Math.random() * 900));
+let displayName = localStorage.getItem('bmu_name') || '';
+let cmdHistory = [];
+let histIdx = -1;
+
+document.getElementById('sid-input').value = studentId;
+document.getElementById('name-input').value = displayName;
+
+function appendOut(text, cls = '') {
+  const el = document.getElementById('term-out');
+  const div = document.createElement('div');
+  if (cls) div.className = cls;
+  div.textContent = text;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function renderGrade(g) {
+  document.getElementById('score-total').textContent = g.total + ' / 100';
+  document.getElementById('score-sub').textContent = `Variant A (Addım 1–6): ${g.variant_a}/50  •  Variant B (Addım 7–12): ${g.variant_b}/50`;
+  document.getElementById('score-bar').style.width = g.total + '%';
+
+  const mb = document.getElementById('matrix-badge');
+  mb.textContent = `${g.matrix_passed} / 9 Test`;
+  mb.className = 'pill ' + (g.matrix_passed === 9 ? 'ok' : 'fail');
+
+  const cl = document.getElementById('chk-list');
+  cl.innerHTML = '';
+  g.checks.forEach(c => {
+    const d = document.createElement('div');
+    d.className = 'chk-item' + (c.ok ? ' done' : '');
+    d.innerHTML = `<span>${c.ok ? '✅' : '⬜'} ${c.label}</span><span class="pts ${c.ok ? 'ok' : 'no'}">${c.earned}/${c.max}</span>`;
+    cl.appendChild(d);
+  });
+
+  const tb = document.getElementById('mtx-body');
+  tb.innerHTML = '';
+  g.matrix.forEach(m => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${m.id}</strong></td>
+      <td>${m.source} → ${m.dest}</td>
+      <td>${m.expected}</td>
+      <td>${m.actual}</td>
+      <td><span class="pill ${m.ok ? 'ok' : 'fail'}">${m.ok ? 'OK' : 'FAIL'}</span></td>
+    `;
+    tb.appendChild(tr);
+  });
+}
+
+async function connectStudent() {
+  const s = document.getElementById('sid-input').value.trim();
+  const n = document.getElementById('name-input').value.trim();
+  if (!s) return alert('Zəhmət olmasa Tələbə ID daxil edin.');
+  studentId = s;
+  displayName = n || s;
+  localStorage.setItem('bmu_sid', studentId);
+  localStorage.setItem('bmu_name', displayName);
+
+  const res = await fetch(`/api/status?student_id=${encodeURIComponent(studentId)}&name=${encodeURIComponent(displayName)}`);
+  const data = await res.json();
+  document.getElementById('term-out').innerHTML = '';
+  document.getElementById('clone-title').textContent = `Terminal — Klon: ${data.display_name} (${data.student_id})`;
+  document.getElementById('prompt-lbl').textContent = data.prompt;
+  appendOut(data.welcome, 'line-info');
+  renderGrade(data.grade);
+  document.getElementById('cmd-input').focus();
+}
+
+async function execCommand(cmdText) {
+  const promptNow = document.getElementById('prompt-lbl').textContent;
+  const firstLine = cmdText.split('\n')[0];
+  appendOut(`${promptNow} ${cmdText.includes('\n') ? firstLine + ' ... [çoxsətirli skript]' : cmdText}`, 'line-cmd');
+
+  const res = await fetch('/api/exec', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ student_id: studentId, name: displayName, command: cmdText })
+  });
+  const data = await res.json();
+  if (data.output) {
+    const cls = data.output.includes('Error:') ? 'line-err' : '';
+    appendOut(data.output, cls);
+  }
+  document.getElementById('prompt-lbl').textContent = data.prompt;
+  renderGrade(data.grade);
+}
+
+function sendCurrent() {
+  const inp = document.getElementById('cmd-input');
+  const val = inp.value;
+  inp.value = '';
+  if (val.trim()) {
+    cmdHistory.push(val);
+    histIdx = cmdHistory.length;
+  }
+  execCommand(val);
+}
+
+function runQuick(cmd) {
+  execCommand(cmd);
+  document.getElementById('cmd-input').focus();
+}
+
+async function resetClone() {
+  if (!confirm(`"${studentId}" klonunu zavod vəziyyətinə sıfırlamaq istəyirsiniz?`)) return;
+  const res = await fetch('/api/reset', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ student_id: studentId })
+  });
+  const data = await res.json();
+  document.getElementById('term-out').innerHTML = '';
+  document.getElementById('prompt-lbl').textContent = data.prompt;
+  appendOut('*** Klon zavod vəziyyətinə sıfırlandı ***\n' + data.welcome, 'line-info');
+  renderGrade(data.grade);
+}
+
+const inp = document.getElementById('cmd-input');
+inp.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    sendCurrent();
+  } else if (e.key === 'ArrowUp') {
+    if (histIdx > 0) { histIdx--; inp.value = cmdHistory[histIdx]; e.preventDefault(); }
+  } else if (e.key === 'ArrowDown') {
+    if (histIdx < cmdHistory.length - 1) { histIdx++; inp.value = cmdHistory[histIdx]; e.preventDefault(); }
+    else { histIdx = cmdHistory.length; inp.value = ''; }
+  }
+});
+
+// Support pasting multi-line Huawei CLI blocks directly into the input!
+inp.addEventListener('paste', (e) => {
+  const txt = (e.clipboardData || window.clipboardData).getData('text');
+  if (txt && txt.includes('\n')) {
+    e.preventDefault();
+    execCommand(txt);
+  }
+});
+
+connectStudent();
+</script>
+</body>
+</html>

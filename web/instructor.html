@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BMU Müəllim Paneli — AR2220E Lab Nəzarət</title>
+<style>
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0b1220; color: #e5e7eb; margin: 0; padding: 20px; }
+  .top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid #22304d; }
+  h1 { font-size: 20px; margin: 0; color: #fff; }
+  .sub { color: #94a3b8; font-size: 13px; margin-top: 4px; }
+  .btn { background: #2563eb; color: #fff; border: none; padding: 8px 14px; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: none; }
+  .btn.green { background: #16a34a; }
+  .btn.sec { background: #1e293b; border: 1px solid #334155; }
+  .btn.sm { padding: 4px 9px; font-size: 11.5px; background: #b91c1c; }
+  .info-bar { background: #111a2e; border: 1px solid #22304d; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; font-size: 13px; color: #cbd5e1; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+  code { background: #070b14; padding: 2px 6px; border-radius: 4px; color: #38bdf8; font-family: Consolas, monospace; }
+  table { width: 100%; border-collapse: collapse; background: #111a2e; border-radius: 10px; overflow: hidden; border: 1px solid #22304d; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid #1e2b45; text-align: left; font-size: 13px; }
+  th { background: #0f3a68; color: #fff; font-weight: 600; }
+  tr:hover td { background: rgba(59,130,246,0.06); }
+  .score { font-weight: 800; font-size: 14px; }
+  .high { color: #4ade80; }
+  .mid { color: #fbbf24; }
+  .low { color: #f87171; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <h1>BMU Müəllim Paneli — Canlı Tələbə Klonları və Qiymətləndirmə</h1>
+    <div class="sub">Hər 4 saniyədən bir avtomatik yenilənir • Bütün tələbə klonları bir-birindən və fiziki firewall-dan tam izolədir</div>
+  </div>
+  <div style="display:flex;gap:8px">
+    <a class="btn green" href="/api/export.csv">CSV İxrac Et (Excel)</a>
+    <a class="btn sec" href="/">Tələbə Terminalına Keç</a>
+    <button class="btn" onclick="loadStudents()">Yenilə</button>
+  </div>
+</div>
+
+<div class="info-bar">
+  <div>Tələbə sayı: <strong id="cnt">0</strong></div>
+  <div>PuTTY / SSH qoşulma: <code id="ssh-info">ssh &lt;telebe_id&gt;@&lt;server_ip&gt; -p 2222 (şifrə: bmu2026)</code></div>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>#</th>
+      <th>Tələbə ID</th>
+      <th>Ad, Soyad</th>
+      <th>Hostname</th>
+      <th>Variant A (/50)</th>
+      <th>Variant B (/50)</th>
+      <th>Cəmi (/100)</th>
+      <th>T1–T9</th>
+      <th>Əmr Sayı</th>
+      <th>Son Fəaliyyət</th>
+      <th>Əməliyyat</th>
+    </tr>
+  </thead>
+  <tbody id="tbody"></tbody>
+</table>
+
+<script>
+async function loadStudents() {
+  const res = await fetch('/api/students');
+  const data = await res.json();
+  document.getElementById('cnt').textContent = data.students.length;
+  document.getElementById('ssh-info').textContent = `ssh <telebe_id>@${location.hostname} -p ${data.ssh_port}  (şifrə: ${data.ssh_pass})`;
+
+  const tb = document.getElementById('tbody');
+  tb.innerHTML = '';
+  if (!data.students.length) {
+    tb.innerHTML = '<tr><td colspan="11" style="text-align:center;color:#94a3b8;padding:24px">Hələ heç bir tələbə qoşulmayıb.</td></tr>';
+    return;
+  }
+  data.students.forEach((s, idx) => {
+    const cls = s.total >= 80 ? 'high' : (s.total >= 50 ? 'mid' : 'low');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${idx + 1}</td>
+      <td><code>${s.student_id}</code></td>
+      <td>${s.display_name}</td>
+      <td><code>${s.sysname}</code></td>
+      <td>${s.variant_a} / 50</td>
+      <td>${s.variant_b} / 50</td>
+      <td class="score ${cls}">${s.total} / 100</td>
+      <td>${s.matrix_passed} / 9</td>
+      <td>${s.cmd_count}</td>
+      <td style="color:#94a3b8">${s.last_activity}</td>
+      <td><button class="btn sm" onclick="resetSt('${s.student_id}')">Sıfırla</button></td>
+    `;
+    tb.appendChild(tr);
+  });
+}
+
+async function resetSt(sid) {
+  if (!confirm(`"${sid}" tələbəsinin klonunu sıfırlamaq istəyirsiniz?`)) return;
+  await fetch('/api/reset', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ student_id: sid })
+  });
+  loadStudents();
+}
+
+loadStudents();
+setInterval(loadStudents, 4000);
+</script>
+</body>
+</html>
